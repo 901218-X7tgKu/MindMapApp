@@ -102,6 +102,44 @@ body.navy{
   --color-edge: #5f7aa3;
   --edge-red:#f08080;--edge-orange:#f2a65a;--edge-green:#6fd09a;--edge-blue:#6aaeff;--edge-purple:#a99aff;--edge-pink:#f08ab8;--edge-black:#d6e0f0;
 }
+/* ---- Theme: mint (fresh green tint, light) ---- */
+body.mint{
+  --color-background-primary: #f3faf6;
+  --color-background-secondary: #e2f0e8;
+  --color-background-info: #cfe8dc;
+  --color-background-danger: #f6dede;
+  --color-text-primary: #1c3328;
+  --color-text-secondary: #4f6b5d;
+  --color-text-tertiary: #7f998c;
+  --color-text-info: #1f5c45;
+  --color-text-success: #1f6b45;
+  --color-text-danger: #8a3535;
+  --color-border-tertiary: rgba(30,80,55,.14);
+  --color-border-secondary: rgba(30,80,55,.26);
+  --color-border-primary: rgba(30,80,55,.38);
+  --color-border-info: #9fcdb8;
+  --color-edge: #7ea08c;
+  --edge-red:#c24a4a;--edge-orange:#c8701c;--edge-green:#2b8c4e;--edge-blue:#2f7fb5;--edge-purple:#7a62c4;--edge-pink:#c4507f;--edge-black:#2b3a32;
+}
+/* ---- Theme: mocha (warm coffee brown, dark) ---- */
+body.mocha{
+  --color-background-primary: #1f1610;
+  --color-background-secondary: #2b2018;
+  --color-background-info: #4a3520;
+  --color-background-danger: #4a2622;
+  --color-text-primary: #f0e2cc;
+  --color-text-secondary: #c9b79c;
+  --color-text-tertiary: #8f7d65;
+  --color-text-info: #e8c48a;
+  --color-text-success: #b5d68a;
+  --color-text-danger: #ffab9c;
+  --color-border-tertiary: rgba(240,215,175,.14);
+  --color-border-secondary: rgba(240,215,175,.24);
+  --color-border-primary: rgba(240,215,175,.36);
+  --color-border-info: #a8763c;
+  --color-edge: #8f7a60;
+  --edge-red:#f08a7a;--edge-orange:#f2a65a;--edge-green:#a8d078;--edge-blue:#7fb8e8;--edge-purple:#bba6f0;--edge-pink:#ee9ab8;--edge-black:#f0e2cc;
+}
 #canvas.pan-lock .node-el,#canvas.pan-lock .img-node-el,#canvas.pan-lock .group-node-el{cursor:grab}
 #canvas.pan-lock.grabbing .node-el,#canvas.pan-lock.grabbing .img-node-el,#canvas.pan-lock.grabbing .group-node-el{cursor:grabbing}
 #canvas.dragover{outline:3px dashed var(--color-text-info);outline-offset:-4px;}
@@ -318,7 +356,7 @@ button.danger:hover{background:var(--color-background-danger);color:var(--color-
   <div id="header">
     <h1 id="map-title" title="クリックしてタイトルを編集" style="cursor:pointer;display:flex;align-items:center;gap:6px">🗺 <span id="map-title-text">マインドマップ</span><i class="ti ti-pencil" style="font-size:11px;opacity:.4;font-weight:400"></i></h1>
     <span style="font-size:11px;color:var(--color-text-tertiary)">右クリック: 編集 | Shift+右クリック: 削除 | Ctrl+左クリック×2: 接続 | Ctrl+右クリック: 属性編集 | Ctrl+Shift+右クリック: URLを開く | C: 拡大率を100%に | WASD: スクロール </span>
-    <span style="font-size:10px;font-weight:600;padding:2px 8px;border-radius:10px;background:var(--color-background-secondary);border:0.5px solid var(--color-border-secondary);color:var(--color-text-tertiary);white-space:nowrap;flex-shrink:0">v2.78</span>
+    <span style="font-size:10px;font-weight:600;padding:2px 8px;border-radius:10px;background:var(--color-background-secondary);border:0.5px solid var(--color-border-secondary);color:var(--color-text-tertiary);white-space:nowrap;flex-shrink:0">v2.79</span>
     <button id="btn-zoom-anim" class="zoom-anim-btn active" type="button" aria-pressed="true" style="margin-left:8px;padding:4px 10px;font-size:12px" title="ズームのアニメーション：ON（クリックで切り替え／Cキーと拡大率の直接入力が対象）">アニメ</button>
     <button id="btn-theme" title="ダーク/ライト切り替え" style="margin-left:6px;padding:4px 10px;font-size:12px;border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-md);background:var(--color-background-secondary);color:var(--color-text-primary);cursor:pointer;display:flex;align-items:center;gap:5px;font-family:var(--font-sans)">
       <i id="theme-icon" class="ti ti-moon"></i>
@@ -687,27 +725,52 @@ const COLORS_NAVY=[
   {bg:'#4A1A3A',border:'#D65FA0',text:'#FFB8DC'},
   {bg:'#1C3A1E',border:'#5FC060',text:'#BFF0B0'},
 ];
-// Themes: light (default) / dark / sepia / navy. The theme is a class on <body>
-// (none for light); colours come from CSS variables plus a node palette per theme.
-const THEMES=['light','dark','sepia','navy'];
+const COLORS_MINT=[
+  {bg:'#cdeedd',border:'#2a8a5e',text:'#145337'},
+  {bg:'#d3e8f5',border:'#3b7fae',text:'#1f4f73'},
+  {bg:'#f6e8c4',border:'#a9802a',text:'#664a10'},
+  {bg:'#f8d9cd',border:'#b8553a',text:'#7a3220'},
+  {bg:'#e0dcf5',border:'#6a5cb8',text:'#3f3480'},
+  {bg:'#e1e8e4',border:'#6b7d73',text:'#384a40'},
+  {bg:'#f7d9e6',border:'#b24a78',text:'#78274b'},
+  {bg:'#e3efc4',border:'#6a8f1f',text:'#3f5a0f'},
+];
+const COLORS_MOCHA=[
+  {bg:'#2c3a26',border:'#8fb86a',text:'#d3e8b8'},
+  {bg:'#25343f',border:'#6fa8d4',text:'#c6e0f5'},
+  {bg:'#4a3a1c',border:'#d9a441',text:'#f6dfa6'},
+  {bg:'#4a3220',border:'#d08a4a',text:'#f3c799'},
+  {bg:'#3a3050',border:'#a898d8',text:'#e2dbf7'},
+  {bg:'#3a3128',border:'#b5a58c',text:'#e9dcc6'},
+  {bg:'#4a2a2a',border:'#d47f7f',text:'#f3c4c4'},
+  {bg:'#3a3d1c',border:'#b5bd4f',text:'#e6ebb0'},
+];
+// Themes: light (default) / dark / sepia / navy / mint / mocha. The theme is
+// a class on <body> (none for light); colours come from CSS variables plus a
+// node palette per theme. To add a theme: a body.<name> block of CSS variables,
+// a node palette, and one entry each in THEMES, THEME_INFO and THEME_COLORS.
+const THEMES=['light','dark','sepia','navy','mint','mocha'];
 const THEME_INFO={
   light:{label:'ライト',icon:'ti-sun'},
   dark:{label:'ダーク',icon:'ti-moon'},
   sepia:{label:'セピア',icon:'ti-book'},
-  navy:{label:'ネイビー',icon:'ti-moon-stars'}
+  navy:{label:'ネイビー',icon:'ti-moon-stars'},
+  mint:{label:'ミント',icon:'ti-leaf'},
+  mocha:{label:'モカ',icon:'ti-coffee'}
 };
+const THEME_COLORS={light:COLORS,dark:COLORS_DARK,sepia:COLORS_SEPIA,navy:COLORS_NAVY,mint:COLORS_MINT,mocha:COLORS_MOCHA};
 function currentTheme(){
   const cl=document.body.classList;
-  return cl.contains('dark')?'dark':cl.contains('sepia')?'sepia':cl.contains('navy')?'navy':'light';
+  for(let i=1;i<THEMES.length;i++)if(cl.contains(THEMES[i]))return THEMES[i];
+  return 'light';
 }
 function setTheme(t){
-  document.body.classList.remove('dark','sepia','navy');
+  document.body.classList.remove(...THEMES.slice(1));
   if(t!=='light'&&THEMES.indexOf(t)>=0)document.body.classList.add(t);
 }
 function isDark(){return document.body.classList.contains('dark');}
 function getColors(){
-  const t=currentTheme();
-  return t==='dark'?COLORS_DARK:t==='sepia'?COLORS_SEPIA:t==='navy'?COLORS_NAVY:COLORS;
+  return THEME_COLORS[currentTheme()]||COLORS;
 }
 
 // nodes: {id, type:'text'|'image'|'group', x, y, colorIdx, isRoot, text}  (text nodes)
@@ -4698,24 +4761,47 @@ const COLORS_N=[
   {bg:'#4A1A3A',border:'#D65FA0',text:'#FFB8DC'},
   {bg:'#1C3A1E',border:'#5FC060',text:'#BFF0B0'},
 ];
-var THEMES=['light','dark','sepia','navy'];
+const COLORS_M=[
+  {bg:'#cdeedd',border:'#2a8a5e',text:'#145337'},
+  {bg:'#d3e8f5',border:'#3b7fae',text:'#1f4f73'},
+  {bg:'#f6e8c4',border:'#a9802a',text:'#664a10'},
+  {bg:'#f8d9cd',border:'#b8553a',text:'#7a3220'},
+  {bg:'#e0dcf5',border:'#6a5cb8',text:'#3f3480'},
+  {bg:'#e1e8e4',border:'#6b7d73',text:'#384a40'},
+  {bg:'#f7d9e6',border:'#b24a78',text:'#78274b'},
+  {bg:'#e3efc4',border:'#6a8f1f',text:'#3f5a0f'},
+];
+const COLORS_MO=[
+  {bg:'#2c3a26',border:'#8fb86a',text:'#d3e8b8'},
+  {bg:'#25343f',border:'#6fa8d4',text:'#c6e0f5'},
+  {bg:'#4a3a1c',border:'#d9a441',text:'#f6dfa6'},
+  {bg:'#4a3220',border:'#d08a4a',text:'#f3c799'},
+  {bg:'#3a3050',border:'#a898d8',text:'#e2dbf7'},
+  {bg:'#3a3128',border:'#b5a58c',text:'#e9dcc6'},
+  {bg:'#4a2a2a',border:'#d47f7f',text:'#f3c4c4'},
+  {bg:'#3a3d1c',border:'#b5bd4f',text:'#e6ebb0'},
+];
+var THEMES=['light','dark','sepia','navy','mint','mocha'];
 var THEME_INFO={
   light:{label:'ライト',icon:'ti-sun'},
   dark:{label:'ダーク',icon:'ti-moon'},
   sepia:{label:'セピア',icon:'ti-book'},
-  navy:{label:'ネイビー',icon:'ti-moon-stars'}
+  navy:{label:'ネイビー',icon:'ti-moon-stars'},
+  mint:{label:'ミント',icon:'ti-leaf'},
+  mocha:{label:'モカ',icon:'ti-coffee'}
 };
+var THEME_COLORS={light:COLORS_L,dark:COLORS_D,sepia:COLORS_S,navy:COLORS_N,mint:COLORS_M,mocha:COLORS_MO};
 function currentTheme(){
   var cl=document.body.classList;
-  return cl.contains('dark')?'dark':cl.contains('sepia')?'sepia':cl.contains('navy')?'navy':'light';
+  for(var i=1;i<THEMES.length;i++)if(cl.contains(THEMES[i]))return THEMES[i];
+  return 'light';
 }
 function setTheme(t){
-  document.body.classList.remove('dark','sepia','navy');
+  THEMES.slice(1).forEach(function(x){document.body.classList.remove(x);});
   if(t!=='light'&&THEMES.indexOf(t)>=0)document.body.classList.add(t);
 }
 function getColors(){
-  var t=currentTheme();
-  return t==='dark'?COLORS_D:t==='sepia'?COLORS_S:t==='navy'?COLORS_N:COLORS_L;
+  return THEME_COLORS[currentTheme()]||COLORS_L;
 }
 
 const RAW=${JSON.stringify(mapData)};
@@ -6445,6 +6531,44 @@ body.navy{
   --color-edge: #5f7aa3;
   --edge-red:#f08080;--edge-orange:#f2a65a;--edge-green:#6fd09a;--edge-blue:#6aaeff;--edge-purple:#a99aff;--edge-pink:#f08ab8;--edge-black:#d6e0f0;
 }
+/* ---- Theme: mint (fresh green tint, light) ---- */
+body.mint{
+  --color-background-primary: #f3faf6;
+  --color-background-secondary: #e2f0e8;
+  --color-background-info: #cfe8dc;
+  --color-background-danger: #f6dede;
+  --color-text-primary: #1c3328;
+  --color-text-secondary: #4f6b5d;
+  --color-text-tertiary: #7f998c;
+  --color-text-info: #1f5c45;
+  --color-text-success: #1f6b45;
+  --color-text-danger: #8a3535;
+  --color-border-tertiary: rgba(30,80,55,.14);
+  --color-border-secondary: rgba(30,80,55,.26);
+  --color-border-primary: rgba(30,80,55,.38);
+  --color-border-info: #9fcdb8;
+  --color-edge: #7ea08c;
+  --edge-red:#c24a4a;--edge-orange:#c8701c;--edge-green:#2b8c4e;--edge-blue:#2f7fb5;--edge-purple:#7a62c4;--edge-pink:#c4507f;--edge-black:#2b3a32;
+}
+/* ---- Theme: mocha (warm coffee brown, dark) ---- */
+body.mocha{
+  --color-background-primary: #1f1610;
+  --color-background-secondary: #2b2018;
+  --color-background-info: #4a3520;
+  --color-background-danger: #4a2622;
+  --color-text-primary: #f0e2cc;
+  --color-text-secondary: #c9b79c;
+  --color-text-tertiary: #8f7d65;
+  --color-text-info: #e8c48a;
+  --color-text-success: #b5d68a;
+  --color-text-danger: #ffab9c;
+  --color-border-tertiary: rgba(240,215,175,.14);
+  --color-border-secondary: rgba(240,215,175,.24);
+  --color-border-primary: rgba(240,215,175,.36);
+  --color-border-info: #a8763c;
+  --color-edge: #8f7a60;
+  --edge-red:#f08a7a;--edge-orange:#f2a65a;--edge-green:#a8d078;--edge-blue:#7fb8e8;--edge-purple:#bba6f0;--edge-pink:#ee9ab8;--edge-black:#f0e2cc;
+}
 #svg-layer{position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:5}
 .node-el{position:absolute;transform:translate(-50%,-50%);cursor:pointer;z-index:10}
 .node-el.spawn-in{animation:nodeSpawn .45s var(--ease-bounce) both}
@@ -6677,7 +6801,7 @@ window.addEventListener('beforeunload',e=>{
 
 // ── Theme toggle ─────────────────────────────────────────
 (function(){
-  // Initialise from localStorage (light/dark/sepia/navy) or the system preference
+  // Initialise from localStorage (any theme in THEMES) or the system preference
   const saved=localStorage.getItem('mindmap-theme');
   if(THEMES.indexOf(saved)>=0){
     setTheme(saved);
@@ -6685,7 +6809,7 @@ window.addEventListener('beforeunload',e=>{
     setTheme('dark');
   }
   // The button shows the CURRENT theme; each click goes to the next one:
-  // light -> dark -> sepia -> navy -> light
+  // light -> dark -> sepia -> navy -> mint -> mocha -> light
   function nextTheme(t){return THEMES[(THEMES.indexOf(t)+1)%THEMES.length];}
   function updateBtn(){
     const t=currentTheme(), info=THEME_INFO[t], nx=THEME_INFO[nextTheme(t)];
