@@ -356,7 +356,7 @@ button.danger:hover{background:var(--color-background-danger);color:var(--color-
   <div id="header">
     <h1 id="map-title" title="クリックしてタイトルを編集" style="cursor:pointer;display:flex;align-items:center;gap:6px">🗺 <span id="map-title-text">マインドマップ</span><i class="ti ti-pencil" style="font-size:11px;opacity:.4;font-weight:400"></i></h1>
     <span style="font-size:11px;color:var(--color-text-tertiary)">右クリック: 編集 | Shift+右クリック: 削除 | Ctrl+左クリック×2: 接続 | Ctrl+右クリック: 属性編集 | Ctrl+Shift+右クリック: URLを開く | C: 拡大率を100%に | WASD: スクロール </span>
-    <span style="font-size:10px;font-weight:600;padding:2px 8px;border-radius:10px;background:var(--color-background-secondary);border:0.5px solid var(--color-border-secondary);color:var(--color-text-tertiary);white-space:nowrap;flex-shrink:0">v2.79</span>
+    <span style="font-size:10px;font-weight:600;padding:2px 8px;border-radius:10px;background:var(--color-background-secondary);border:0.5px solid var(--color-border-secondary);color:var(--color-text-tertiary);white-space:nowrap;flex-shrink:0">v2.80</span>
     <button id="btn-zoom-anim" class="zoom-anim-btn active" type="button" aria-pressed="true" style="margin-left:8px;padding:4px 10px;font-size:12px" title="ズームのアニメーション：ON（クリックで切り替え／Cキーと拡大率の直接入力が対象）">アニメ</button>
     <button id="btn-theme" title="ダーク/ライト切り替え" style="margin-left:6px;padding:4px 10px;font-size:12px;border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-md);background:var(--color-background-secondary);color:var(--color-text-primary);cursor:pointer;display:flex;align-items:center;gap:5px;font-family:var(--font-sans)">
       <i id="theme-icon" class="ti ti-moon"></i>
@@ -1020,6 +1020,39 @@ function getAllDescendants(nodeId,result=new Set()){
       result.add(e.to);getAllDescendants(e.to,result);
     }
   }
+  return result;
+}
+// The groups that enclose a node: the group it is a member of, that group's
+// own group (nested groups), and so on outwards.
+function getEnclosingGroupIds(node){
+  const ids=new Set();
+  let gid=node.groupId;
+  while(gid&&!ids.has(gid)){
+    ids.add(gid);
+    const g=nodes.find(x=>x.id===gid);
+    gid=g?g.groupId:null;
+  }
+  return ids;
+}
+// The tree descendants that travel with a node when it is moved together with
+// its children (Ctrl+drag, a collapsed node's drag, or the Ctrl+Arrow nudge of
+// a collapsed node). Same as getAllDescendants, except it never walks into —
+// or past — a group that encloses the node itself. A member can have a tree
+// edge pointing at its own group (member -> group, directly or through other
+// nodes); following that edge as if the group were just another child would
+// drag the whole frame, and every other member, along with the one node being
+// moved. The frame the node sits in is its container, not something below it.
+function getDragDescendantIds(node){
+  const blocked=getEnclosingGroupIds(node);
+  const result=new Set();
+  const walk=id=>{
+    for(const e of edges){
+      if(e.from!==id||result.has(e.to)||blocked.has(e.to)||e.to===node.id)continue;
+      result.add(e.to);
+      walk(e.to);
+    }
+  };
+  walk(node.id);
   return result;
 }
 // ---- Per-render-pass graph index (performance) ----
@@ -2503,7 +2536,7 @@ canvas.addEventListener('mousedown',e=>{
   togglePanLock();
 },true);
 canvas.addEventListener('auxclick',e=>{if(e.button===1)e.preventDefault();},true);
-let dragNode=null,dragOffset={x:0,y:0},didDrag=false,dragDescendants=[],dragExtraDescendants=[];
+let dragNode=null,dragOffset={x:0,y:0},didDrag=false,dragDescendants=[],dragExtraDescendants=[],dragBlockedIds=new Set();
 function onNodeMouseDown(e,n){
   if(e.shiftKey||(panLock&&!e.ctrlKey&&!e.metaKey))return;e.stopPropagation();if(e.button!==0)return;
   dragNode=n;didDrag=false;
@@ -2511,10 +2544,12 @@ function onNodeMouseDown(e,n){
   // 子孫ごと連動して移動させる（気づかずに大きくずらしてしまうのを防ぐため）
   ctrlDragging=(e.ctrlKey||e.metaKey)||collapsedNodes.has(n.id);
   if(ctrlDragging){
-    const descIds=getAllDescendants(n.id);
+    const descIds=getDragDescendantIds(n);
     dragDescendants=nodes.filter(nd=>descIds.has(nd.id));
   } else {dragDescendants=[];}
   dragExtraDescendants=[];
+  // Groups enclosing the dragged node stay put (see getDragDescendantIds).
+  dragBlockedIds=getEnclosingGroupIds(n);
   dragOffset={x:e.clientX/scale-n.x, y:e.clientY/scale-n.y};
   document.addEventListener('mousemove',onDragMove);document.addEventListener('mouseup',onDragUp);
 }
@@ -2542,6 +2577,9 @@ function onDragMove(e){
   // dragNode's already-final position a second time, making it drift at
   // roughly double speed instead of tracking the cursor.
   movedIds.add(dragNode.id);
+  // ...and so must the groups the dragged node sits in: marking them as already
+  // moved keeps them out of every group-content / descendant sweep below.
+  dragBlockedIds.forEach(id=>movedIds.add(id));
   dragExtraDescendants=[];
   if(ctrlDragging){
     // A descendant that's itself a group carries its own members along too
@@ -2651,7 +2689,7 @@ function onDragUp(){
     // 'click' listener.
     renderAll();
   }
-  dragNode=null;dragDescendants=[];dragExtraDescendants=[];
+  dragNode=null;dragDescendants=[];dragExtraDescendants=[];dragBlockedIds=new Set();
   document.removeEventListener('mousemove',onDragMove);document.removeEventListener('mouseup',onDragUp);
 }
 
@@ -2673,12 +2711,13 @@ function nudgeSelectedNode(dxDir,dyDir){
   const collapsed=collapsedNodes.has(n.id);
   let descs=[];
   if(collapsed){
-    const descIds=getAllDescendants(n.id);
+    const descIds=getDragDescendantIds(n);
     descs=nodes.filter(nd=>descIds.has(nd.id));
   }
   const descIdSet=collapsed?new Set(descs.map(d=>d.id)):null;
   const movedIds=descIdSet?new Set(descIdSet):new Set();
   movedIds.add(n.id);
+  getEnclosingGroupIds(n).forEach(id=>movedIds.add(id));
   const extras=[];
   n.x+=dx;n.y+=dy;
   descs.forEach(d=>{
