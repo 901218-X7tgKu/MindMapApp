@@ -256,6 +256,7 @@ button.danger:hover{background:var(--color-background-danger);color:var(--color-
 .modal-overlay.show .modal-box{animation:modalPopIn .45s var(--ease-bounce) both}
 .modal-overlay.closing .modal-box{animation:modalPopOut .2s var(--ease-out) both}
 .modal-box{background:var(--color-background-primary);border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-lg);padding:24px;width:540px;max-width:95vw;display:flex;flex-direction:column;gap:12px;box-shadow:0 24px 60px rgba(0,0,0,.25)}
+.modal-box:focus{outline:none}
 .modal-box h3{font-size:14px;font-weight:500}
 .modal-box p{font-size:12px;color:var(--color-text-secondary)}
 .modal-box>textarea,.modal-box .modal-ta-wrap textarea{width:100%;height:240px;font-family:var(--font-mono);font-size:11px;border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-md);padding:10px;background:var(--color-background-secondary);color:var(--color-text-primary);resize:vertical;outline:none}
@@ -356,7 +357,7 @@ button.danger:hover{background:var(--color-background-danger);color:var(--color-
   <div id="header">
     <h1 id="map-title" title="クリックしてタイトルを編集" style="cursor:pointer;display:flex;align-items:center;gap:6px">🗺 <span id="map-title-text">マインドマップ</span><i class="ti ti-pencil" style="font-size:11px;opacity:.4;font-weight:400"></i></h1>
     <span style="font-size:11px;color:var(--color-text-tertiary)">右クリック: 編集 | Shift+右クリック: 削除 | Ctrl+左クリック×2: 接続 | Ctrl+右クリック: 属性編集 | Ctrl+Shift+右クリック: URLを開く | C: 拡大率を100%に | WASD: スクロール </span>
-    <span style="font-size:10px;font-weight:600;padding:2px 8px;border-radius:10px;background:var(--color-background-secondary);border:0.5px solid var(--color-border-secondary);color:var(--color-text-tertiary);white-space:nowrap;flex-shrink:0">v2.81</span>
+    <span style="font-size:10px;font-weight:600;padding:2px 8px;border-radius:10px;background:var(--color-background-secondary);border:0.5px solid var(--color-border-secondary);color:var(--color-text-tertiary);white-space:nowrap;flex-shrink:0">v2.82</span>
     <button id="btn-zoom-anim" class="zoom-anim-btn active" type="button" aria-pressed="true" style="margin-left:8px;padding:4px 10px;font-size:12px" title="ズームのアニメーション：ON（クリックで切り替え／Cキーと拡大率の直接入力が対象）">アニメ</button>
     <button id="btn-theme" title="ダーク/ライト切り替え" style="margin-left:6px;padding:4px 10px;font-size:12px;border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-md);background:var(--color-background-secondary);color:var(--color-text-primary);cursor:pointer;display:flex;align-items:center;gap:5px;font-family:var(--font-sans)">
       <i id="theme-icon" class="ti ti-moon"></i>
@@ -2978,9 +2979,18 @@ function closeOverlay(el, delay){
 // (Ctrl+click to add a node, panning, etc.) can be suppressed underneath it —
 // these overlays are DOM descendants of #canvas, so clicks on their backdrop
 // still bubble up to canvas's own mousedown listener unless explicitly guarded.
+// Make each modal box focusable (but not a Tab stop). Clicking a blank part of a
+// modal then moves focus to the box instead of dropping it to <body>, so the
+// modal keeps receiving its own keys (Esc to close, Shift+Enter to save) and
+// key events keep targeting something inside the modal.
+document.querySelectorAll('.modal-box').forEach(b=>b.setAttribute('tabindex','-1'));
+// True while any modal is on screen. The id list is the explicit set; the class
+// query also catches any overlay added later, so a new modal is covered without
+// having to remember to register it here.
 function isAnyModalOpen(){
-  return ['drop-choice-overlay','multi-open-overlay','tag-status-overlay','url-choice-overlay','save-modal','node-modal','edge-modal']
-    .some(id=>{const el=document.getElementById(id);return el&&el.classList.contains('show');});
+  if(['drop-choice-overlay','multi-open-overlay','tag-status-overlay','url-choice-overlay','save-modal','node-modal','edge-modal']
+    .some(id=>{const el=document.getElementById(id);return el&&el.classList.contains('show');}))return true;
+  return !!document.querySelector('.modal-overlay.show,.attr-modal-overlay.show');
 }
 function showDropChoice(data, filename){
   dropChoiceData=data;
@@ -3859,6 +3869,10 @@ document.addEventListener('keydown',e=>{
   if(e.target.tagName==='TEXTAREA'||e.target.tagName==='INPUT')return;
   if(e.target.isContentEditable)return;
   if(e.target.closest&&e.target.closest('.modal-overlay'))return; // let modals (img/edge) handle their own keys
+  // Also while a modal is open but focus has dropped to <body> (e.g. after
+  // clicking a blank part of the modal): the map behind the dimmed overlay must
+  // not react to WASD, Q/E, N/B, undo and the rest until the modal is closed.
+  if(isAnyModalOpen())return;
   // Undo / Redo. e.key is uppercase ('Z') while Shift or CapsLock is active,
   // so compare case-insensitively; Shift decides undo (Ctrl+Z) vs redo
   // (Ctrl+Shift+Z). (e.key can be undefined on browser-autofill key events.)
@@ -4124,6 +4138,10 @@ document.addEventListener('keydown',e=>{
   if(e.target.tagName==='TEXTAREA'||e.target.tagName==='INPUT')return;
   if(e.target.isContentEditable)return;
   if(e.target.closest&&e.target.closest('.modal-overlay'))return; // let modals (img/edge) handle their own keys
+  // Also while a modal is open but focus has dropped to <body> (e.g. after
+  // clicking a blank part of the modal): the map behind the dimmed overlay must
+  // not react to WASD, Q/E, N/B, undo and the rest until the modal is closed.
+  if(isAnyModalOpen())return;
 
   // Ctrl/Cmd + arrow keys: nudge the selected node's position
   if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&!e.altKey&&selected!==null&&
@@ -4235,6 +4253,10 @@ document.addEventListener('keydown',e=>{
   if(e.target.tagName==='TEXTAREA'||e.target.tagName==='INPUT')return;
   if(e.target.isContentEditable)return;
   if(e.target.closest&&e.target.closest('.modal-overlay'))return; // let modals (img/edge) handle their own keys
+  // Also while a modal is open but focus has dropped to <body> (e.g. after
+  // clicking a blank part of the modal): the map behind the dimmed overlay must
+  // not react to WASD, Q/E, N/B, undo and the rest until the modal is closed.
+  if(isAnyModalOpen())return;
   if((e.ctrlKey||e.metaKey)&&e.shiftKey&&e.key==='V'){
     if(copiedTree){
       e.preventDefault();
@@ -4601,6 +4623,7 @@ function resetSearchFilters(){
   return changed;
 }
 document.addEventListener('keydown',e=>{
+  if(isAnyModalOpen())return;   // don't pull focus out of an open modal
   if((e.ctrlKey||e.metaKey)&&e.key==='f'&&!e.shiftKey){
     e.preventDefault();
     const inp=document.getElementById('search-input');
@@ -5989,11 +6012,14 @@ canvas.addEventListener('mousemove',e=>{
 });
 window.addEventListener('mouseup',endPan,true);
 window.addEventListener('blur',endPan);
+// True while any modal is on screen (the id list plus a class query, so any
+// overlay added later is covered too).
 function isAnyModalOpen(){
-  return ['attr-modal','tag-status-overlay','url-choice-overlay'].some(id=>{
+  if(['attr-modal','tag-status-overlay','url-choice-overlay'].some(id=>{
     const el=document.getElementById(id);
     return el&&el.classList.contains('show');
-  });
+  }))return true;
+  return !!document.querySelector('.modal-overlay.show,.attr-modal-overlay.show');
 }
 canvas.addEventListener('wheel',e=>{
   if(isAnyModalOpen())return;
@@ -6347,6 +6373,9 @@ function resetSearchFilters(){
 }
 document.addEventListener('keydown',e=>{
   if(e.target.tagName==='INPUT')return;
+  // Nothing behind an open modal may react (WASD, Q/E, N/B, Z, C ...), even when
+  // focus has dropped to <body> after clicking a blank part of the modal.
+  if(isAnyModalOpen())return;
   if((e.ctrlKey||e.metaKey)&&e.key==='f'){e.preventDefault();document.getElementById('search-input').focus();}
   if(e.shiftKey&&e.key==='Q'){sResults=[];sIdx=0;collapsed.clear();renderAll();}
   if(e.shiftKey&&e.key==='W'){if(collapsed.size===0){nodes.forEach(n=>{if(hasChildren(n.id))collapsed.add(n.id);});}else{collapsed.clear();}renderAll();}
