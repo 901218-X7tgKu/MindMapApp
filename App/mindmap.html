@@ -357,7 +357,7 @@ button.danger:hover{background:var(--color-background-danger);color:var(--color-
   <div id="header">
     <h1 id="map-title" title="クリックしてタイトルを編集" style="cursor:pointer;display:flex;align-items:center;gap:6px">🗺 <span id="map-title-text">マインドマップ</span><i class="ti ti-pencil" style="font-size:11px;opacity:.4;font-weight:400"></i></h1>
     <span style="font-size:11px;color:var(--color-text-tertiary)">右クリック: 編集 | Shift+右クリック: 削除 | Ctrl+左クリック×2: 接続 | Ctrl+右クリック: 属性編集 | Ctrl+Shift+右クリック: URLを開く | C: 拡大率を100%に | WASD: スクロール </span>
-    <span style="font-size:10px;font-weight:600;padding:2px 8px;border-radius:10px;background:var(--color-background-secondary);border:0.5px solid var(--color-border-secondary);color:var(--color-text-tertiary);white-space:nowrap;flex-shrink:0">v2.82</span>
+    <span style="font-size:10px;font-weight:600;padding:2px 8px;border-radius:10px;background:var(--color-background-secondary);border:0.5px solid var(--color-border-secondary);color:var(--color-text-tertiary);white-space:nowrap;flex-shrink:0">v2.83</span>
     <button id="btn-zoom-anim" class="zoom-anim-btn active" type="button" aria-pressed="true" style="margin-left:8px;padding:4px 10px;font-size:12px" title="ズームのアニメーション：ON（クリックで切り替え／Cキーと拡大率の直接入力が対象）">アニメ</button>
     <button id="btn-theme" title="ダーク/ライト切り替え" style="margin-left:6px;padding:4px 10px;font-size:12px;border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-md);background:var(--color-background-secondary);color:var(--color-text-primary);cursor:pointer;display:flex;align-items:center;gap:5px;font-family:var(--font-sans)">
       <i id="theme-icon" class="ti ti-moon"></i>
@@ -3865,6 +3865,20 @@ canvas.addEventListener('mousemove',e=>{
   };
 });
 
+// Last mouse position in SCREEN (client) coordinates, kept only while the pointer
+// is over the canvas. It is stored as screen coordinates, not world ones, so the
+// world point under the cursor stays correct even if the view is panned or zoomed
+// from the keyboard without moving the mouse. null = pointer not over the canvas
+// (or never moved), in which case callers fall back to the viewport centre.
+let lastMouseClient=null;
+canvas.addEventListener('mousemove',e=>{lastMouseClient={x:e.clientX,y:e.clientY};});
+canvas.addEventListener('mouseleave',()=>{lastMouseClient=null;});
+function getMouseWorldPos(){
+  if(!lastMouseClient)return null;
+  const rect=canvas.getBoundingClientRect();
+  return {x:(lastMouseClient.x-rect.left-panX)/scale, y:(lastMouseClient.y-rect.top-panY)/scale};
+}
+
 document.addEventListener('keydown',e=>{
   if(e.target.tagName==='TEXTAREA'||e.target.tagName==='INPUT')return;
   if(e.target.isContentEditable)return;
@@ -3909,7 +3923,7 @@ document.addEventListener('keydown',e=>{
     }
   }
 
-  // C: reset zoom to 100% (centered on viewport)
+  // C: reset zoom to 100% (centred on the mouse cursor)
   if(e.key==='c'&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey){
     e.preventDefault();
     // Toggle: from anywhere else, go to 100%; pressing it again while
@@ -3928,14 +3942,14 @@ document.addEventListener('keydown',e=>{
         showToast('🔍 表示中のノードがありません');
       }
     }else{
-      // Back to 100%: if a visible node is selected, bring it to the screen
-      // centre while zooming; with no (visible) selection just zoom about the
-      // current centre as before.
-      const selNode=(selected!==null)?nodes.find(n=>n.id===selected):null;
-      const selEl=selNode?document.getElementById('node-'+selNode.id):null;
-      if(selNode&&selEl&&!selEl.classList.contains('hidden')){
-        animateFitView({scale:1,cx:selNode.x,cy:selNode.y});
-        showToast('🔍 拡大率を100%に戻し、選択中のノードを中央に表示しました');
+      // Back to 100%: bring the point under the mouse cursor to the screen
+      // centre while zooming. (The selected node plays no part in this.) If the
+      // pointer isn't over the canvas (position unknown), just zoom about the
+      // current centre.
+      const mp=getMouseWorldPos();
+      if(mp){
+        animateFitView({scale:1,cx:mp.x,cy:mp.y});
+        showToast('🔍 拡大率を100%に戻し、マウスカーソル位置を中央に表示しました');
       }else{
         animateZoomTo(1);
         showToast('🔍 拡大率を100%に戻しました');
@@ -6371,6 +6385,20 @@ function resetSearchFilters(){
   updateSearchFilterBtnState();
   return changed;
 }
+// Last mouse position in SCREEN (client) coordinates, kept only while the pointer
+// is over the canvas. It is stored as screen coordinates, not world ones, so the
+// world point under the cursor stays correct even if the view is panned or zoomed
+// from the keyboard without moving the mouse. null = pointer not over the canvas
+// (or never moved), in which case callers fall back to the viewport centre.
+let lastMouseClient=null;
+canvas.addEventListener('mousemove',e=>{lastMouseClient={x:e.clientX,y:e.clientY};});
+canvas.addEventListener('mouseleave',()=>{lastMouseClient=null;});
+function getMouseWorldPos(){
+  if(!lastMouseClient)return null;
+  const rect=canvas.getBoundingClientRect();
+  return {x:(lastMouseClient.x-rect.left-panX)/scale, y:(lastMouseClient.y-rect.top-panY)/scale};
+}
+
 document.addEventListener('keydown',e=>{
   if(e.target.tagName==='INPUT')return;
   // Nothing behind an open modal may react (WASD, Q/E, N/B, Z, C ...), even when
@@ -6405,14 +6433,14 @@ document.addEventListener('keydown',e=>{
         showToast('🔍 表示中のノードがありません');
       }
     }else{
-      // Back to 100%: if a visible node is selected, bring it to the screen
-      // centre while zooming; with no (visible) selection just zoom about the
-      // current centre as before.
-      const selNode=(selected!==null)?nodes.find(n=>n.id===selected):null;
-      const selEl=selNode?document.getElementById('node-'+selNode.id):null;
-      if(selNode&&selEl&&!selEl.classList.contains('hidden')){
-        animateFitView({scale:1,cx:selNode.x,cy:selNode.y});
-        showToast('🔍 拡大率を100%に戻し、選択中のノードを中央に表示しました');
+      // Back to 100%: bring the point under the mouse cursor to the screen
+      // centre while zooming. (The selected node plays no part in this.) If the
+      // pointer isn't over the canvas (position unknown), just zoom about the
+      // current centre.
+      const mp=getMouseWorldPos();
+      if(mp){
+        animateFitView({scale:1,cx:mp.x,cy:mp.y});
+        showToast('🔍 拡大率を100%に戻し、マウスカーソル位置を中央に表示しました');
       }else{
         animateZoomTo(1);
         showToast('🔍 拡大率を100%に戻しました');
